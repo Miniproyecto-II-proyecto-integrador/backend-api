@@ -316,7 +316,7 @@ describe("DELETE /api/rooms/:id", () => {
     ]);
     assert.ok(!documentos.has(sala) && !documentos.has("rooms/sala-propia"));
     assert.deepEqual(documentos.get("rooms/sala-b/messages/ajeno"), {
-      ...mensaje, senderUid: null, senderName: "Usuario eliminado",
+      ...mensaje, senderUid: null, senderName: "Usuario eliminado", senderAvatar: null,
     });
     assert.deepEqual(cambios.slice(-2), ["auth:host", "borrar:account-deletions/host"]);
   });
@@ -344,7 +344,7 @@ describe("DELETE /api/rooms/:id", () => {
     controles.antesDelLote = () => documentos.delete(borradoConcurrente);
     assert.equal((await solicitar("DELETE", "users/me", "host")).status, 200);
     assert.deepEqual(documentos.get("rooms/sala-b/messages/ajeno"), {
-      ...mensaje, senderUid: null, senderName: "Usuario eliminado",
+      ...mensaje, senderUid: null, senderName: "Usuario eliminado", senderAvatar: null,
     });
     assert.ok(!documentos.has(borradoConcurrente));
   });

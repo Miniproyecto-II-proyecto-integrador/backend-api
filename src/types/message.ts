@@ -8,6 +8,7 @@ export interface PosicionMensaje {
 export interface MensajeGuardado extends PosicionMensaje {
   senderUid: string | null;
   senderName: string;
+  senderAvatar?: string | null;
   content: string;
 }
 

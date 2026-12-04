@@ -251,6 +251,7 @@ export async function eliminarDatosCuenta(uid: string): Promise<void> {
             batch.update(mensaje.ref, {
               senderUid: null,
               senderName: "Usuario eliminado",
+              senderAvatar: null,
             });
           }
           try {
