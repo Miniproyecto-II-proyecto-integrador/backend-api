@@ -14,11 +14,12 @@ export async function obtenerHistorial(parametros: unknown, consulta: unknown): 
   const pagina = recientes.slice(0, limit);
   const hasMore = recientes.length > limit;
   const nextCursor = hasMore ? codificarCursor(roomId, pagina[limit - 1], clave) : null;
-  const messages = pagina.reverse().map(({ id, senderUid, senderName, content, createdAt }) => ({
+  const messages = pagina.reverse().map(({ id, senderUid, senderName, senderAvatar, content, createdAt }) => ({
     id,
     roomId,
     senderUid,
     senderName,
+    ...(senderAvatar !== undefined ? { senderAvatar: senderUid === null ? null : senderAvatar } : {}),
     content,
     createdAt: createdAt.toDate().toISOString(),
   }));
