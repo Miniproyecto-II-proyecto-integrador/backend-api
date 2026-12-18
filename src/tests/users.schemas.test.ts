@@ -44,4 +44,16 @@ describe("actualizarPerfilSchema", () => {
       false,
     );
   });
+
+  it("accepts a Storage URL and rejects avatar values longer than 2048 characters", () => {
+    const url = `https://firebasestorage.googleapis.com/${"a".repeat(1950)}`;
+    assert.equal(
+      actualizarPerfilSchema.safeParse({ avatar: url }).success,
+      true,
+    );
+    assert.equal(
+      actualizarPerfilSchema.safeParse({ avatar: "a".repeat(2049) }).success,
+      false,
+    );
+  });
 });

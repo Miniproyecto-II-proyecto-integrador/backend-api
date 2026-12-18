@@ -58,7 +58,7 @@ export const actualizarPerfilSchema = z
     apellidos: texto("Los apellidos", 60).optional(),
     username: usernameSchema.optional(),
     email: emailSchema.optional(),
-    avatar: texto("El avatar", 300).optional(),
+    avatar: texto("El avatar", 2048).optional(),
   })
   .strict()
   .refine((datos) => Object.keys(datos).length > 0, {
