@@ -308,3 +308,30 @@ export async function leerPerfil(uid: string): Promise<PerfilUsuario | null> {
     throw Errores.firestoreNoDisponible();
   }
 }
+
+export async function leerAvataresActuales(
+  uids: string[],
+): Promise<Map<string, string>> {
+  const uidsValidos = [...new Set(uids)].filter(
+    (uid) => uid.length > 0 && !uid.includes("/"),
+  );
+  if (uidsValidos.length === 0) return new Map();
+
+  try {
+    const db = obtenerFirestore();
+    const documentos = await db.getAll(
+      ...uidsValidos.map((uid) => db.collection(USERS).doc(uid)),
+    );
+    const avatares = new Map<string, string>();
+    for (const documento of documentos) {
+      const avatar = documento.get("avatar");
+      if (documento.exists && typeof avatar === "string" && avatar.length > 0) {
+        avatares.set(documento.id, avatar);
+      }
+    }
+    return avatares;
+  } catch (error) {
+    console.error("[Firestore] leerAvataresActuales:", error);
+    throw Errores.firestoreNoDisponible();
+  }
+}

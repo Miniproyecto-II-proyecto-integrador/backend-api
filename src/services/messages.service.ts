@@ -1,5 +1,6 @@
 import { obtenerClaveCursor } from "../config/env";
 import { leerMensajes } from "../repositories/messages.repository";
+import { leerAvataresActuales } from "../repositories/users.repository";
 import type { HistorialRespuesta } from "../types/message";
 import { codificarCursor, consultaHistorialSchema, decodificarCursor } from "../validators/messages.schemas";
 import { paramsSalaSchema } from "../validators/rooms.schemas";
@@ -14,14 +15,23 @@ export async function obtenerHistorial(parametros: unknown, consulta: unknown): 
   const pagina = recientes.slice(0, limit);
   const hasMore = recientes.length > limit;
   const nextCursor = hasMore ? codificarCursor(roomId, pagina[limit - 1], clave) : null;
-  const messages = pagina.reverse().map(({ id, senderUid, senderName, senderAvatar, content, createdAt }) => ({
-    id,
-    roomId,
-    senderUid,
-    senderName,
-    ...(senderAvatar !== undefined ? { senderAvatar: senderUid === null ? null : senderAvatar } : {}),
-    content,
-    createdAt: createdAt.toDate().toISOString(),
-  }));
+  const avataresActuales = await leerAvataresActuales(
+    pagina.flatMap(({ senderUid }) => senderUid ? [senderUid] : []),
+  );
+  const messages = pagina.reverse().map((mensaje) => {
+    const avatar = mensaje.senderUid === null
+      ? mensaje.senderAvatar === undefined ? undefined : null
+      : avataresActuales.get(mensaje.senderUid) ?? mensaje.senderAvatar;
+
+    return {
+      id: mensaje.id,
+      roomId,
+      senderUid: mensaje.senderUid,
+      senderName: mensaje.senderName,
+      ...(avatar !== undefined ? { senderAvatar: avatar } : {}),
+      content: mensaje.content,
+      createdAt: mensaje.createdAt.toDate().toISOString(),
+    };
+  });
   return { messages, nextCursor, hasMore };
 }

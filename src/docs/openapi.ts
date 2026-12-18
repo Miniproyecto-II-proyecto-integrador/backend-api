@@ -34,7 +34,12 @@ const perfilSchema = {
     apellidos: { type: "string", example: "Pérez Gómez" },
     username: { type: "string", example: "ana_perez" },
     email: { type: "string", example: "ana@correo.com" },
-    avatar: { type: "string", example: "avatar-3" },
+    avatar: {
+      type: "string",
+      maxLength: 2048,
+      description: "URL de la imagen o identificador de avatar.",
+      example: "https://firebasestorage.googleapis.com/...",
+    },
     proveedor: { type: "string", enum: ["password", "google"] },
     perfilCompleto: { type: "boolean", example: true },
     creadoEn: { type: "string", format: "date-time" },
@@ -118,6 +123,11 @@ export const openapi = {
           roomId: { type: "string" },
           senderUid: { type: "string", nullable: true },
           senderName: { type: "string" },
+          senderAvatar: {
+            type: "string",
+            nullable: true,
+            description: "Avatar actual del perfil, si está disponible.",
+          },
           content: { type: "string" },
           createdAt: { type: "string", format: "date-time" },
         },
@@ -320,7 +330,12 @@ export const openapi = {
                     format: "email",
                     example: "ana@ejemplo.com",
                   },
-                  avatar: { type: "string", example: "avatar-2" },
+                  avatar: {
+                    type: "string",
+                    maxLength: 2048,
+                    description: "URL de la imagen subida a Firebase Storage o identificador de avatar.",
+                    example: "https://firebasestorage.googleapis.com/...",
+                  },
                 },
               },
             },
@@ -441,7 +456,7 @@ export const openapi = {
       get: {
         summary: "Consulta el historial de mensajes de una sala",
         description:
-          "El ID de una sala activa funciona como invitación para usuarios autenticados. La primera página trae los mensajes más recientes y devuelve cada página de más antiguo a más reciente. Usa nextCursor para pedir mensajes anteriores.",
+          "El ID de una sala activa funciona como invitación para usuarios autenticados. La primera página trae los mensajes más recientes y devuelve cada página de más antiguo a más reciente. senderAvatar refleja el avatar actual del perfil cuando existe. Usa nextCursor para pedir mensajes anteriores.",
         tags: ["Salas"],
         security: seguridad,
         parameters: [

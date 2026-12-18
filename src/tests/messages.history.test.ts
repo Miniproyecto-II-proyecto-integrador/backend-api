@@ -37,6 +37,7 @@ async function prepararApi(t: TestContext) {
     ["sala-a", {}], ["sala-b", {}], ["cerrada", { closingAt: fecha }],
   ]);
   const mensajes = new Map<string, MensajeGuardado[]>();
+  const perfiles = new Map<string, string>();
   const consultas: { roomId: string; cantidad: number; desde?: PosicionMensaje }[] = [];
   const leer: string[] = [];
   const appFicticia = { name: "demo-test" } as firebaseApp.App;
@@ -95,6 +96,9 @@ async function prepararApi(t: TestContext) {
 
   const ejecutar = t.mock.method(firestore, "getFirestore", () => ({
     collection(nombre: string) {
+      if (nombre === "users") {
+        return { doc: (uid: string) => ({ id: uid }) };
+      }
       assert.equal(nombre, "rooms");
       return {
         doc(roomId: string) {
@@ -110,6 +114,13 @@ async function prepararApi(t: TestContext) {
           };
         },
       };
+    },
+    async getAll(...documentos: { id: string }[]) {
+      return documentos.map(({ id }) => ({
+        id,
+        exists: perfiles.has(id),
+        get: (campo: string) => campo === "avatar" ? perfiles.get(id) : undefined,
+      }));
     },
     async runTransaction(
       operacion: (tx: { get: (ref: { leer(): unknown }) => Promise<unknown> }) => Promise<unknown>,
@@ -142,7 +153,7 @@ async function prepararApi(t: TestContext) {
     return respuesta.json();
   }
 
-  return { clave, salas, mensajes, consultas, leer, ejecutar, solicitar, pagina };
+  return { clave, salas, mensajes, perfiles, consultas, leer, ejecutar, solicitar, pagina };
 }
 
 const ids = (pagina: HistorialRespuesta) => pagina.messages.map((doc) => doc.id);
@@ -214,6 +225,16 @@ describe("GET /api/rooms/:id/messages", () => {
     assert.deepEqual(ids(await pagina("sala-b")), ["ajeno"]);
   });
 
+  it("usa el avatar actual del perfil al servir mensajes antiguos", async (t) => {
+    const { pagina, mensajes, perfiles } = await prepararApi(t);
+    mensajes.set("sala-a", [{ ...mensaje("antiguo"), senderAvatar: "avatar-anterior" }]);
+    perfiles.set("invitado", "https://storage.example/avatar-actual.jpg");
+
+    const resultado = await pagina("sala-a");
+
+    assert.equal(resultado.messages[0].senderAvatar, "https://storage.example/avatar-actual.jpg");
+  });
+
   it("rechaza cursores malformados y payloads firmados con estructura inválida", async (t) => {
     const { pagina, solicitar, mensajes, ejecutar, clave } = await prepararApi(t);
     mensajes.set("sala-a", [mensaje("a"), mensaje("b", 0, 1000)]);
@@ -232,7 +253,7 @@ describe("GET /api/rooms/:id/messages", () => {
       assert.equal(respuesta.status, 400);
       assert.ok((await respuesta.json()).error.campos.cursor);
     }
-    assert.equal(ejecutar.mock.callCount(), 1);
+    assert.equal(ejecutar.mock.callCount(), 2);
   });
 
   it("rechaza manipulación, clave distinta y uso entre salas incluso con la misma ancla", async (t) => {
@@ -262,7 +283,7 @@ describe("GET /api/rooms/:id/messages", () => {
     }
     assert.deepEqual(leer, ["rooms/sala-a"]);
     assert.equal(consultas.length, 1);
-    assert.equal(ejecutar.mock.callCount(), 1);
+    assert.equal(ejecutar.mock.callCount(), 2);
   });
 
   it("mantiene la validación del Timestamp de referencia tras verificar la firma", async (t) => {
